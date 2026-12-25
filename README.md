@@ -1,34 +1,31 @@
 # Nexora Desktop
 
-Aplicativo nativo para Windows 10/11 x64, escrito em Go e Win32.
+Aplicativo nativo para Windows 10/11 x64, construído em Go e Win32.
 
-## Código-fonte e build
+## V0.5.5
+- Redesenho da interface geral: navegação lateral consistente, cabeçalhos por seção, cartões padronizados e melhor hierarquia visual.
+- Ícones de navegação e ações separados dos textos.
+- Central de atualizações sem glifos de sincronização duplicados: ícone estático de download, status legível e botão principal centralizado.
+- Consulta de versão com comparação numérica para não oferecer downgrade.
+- Download do executável com verificação SHA-256 antes de permitir instalação.
+- Substituição com cópia de retorno e tentativa de reinício automático.
 
-O código-fonte é mantido no arquivo compactado em partes `source_bundle.part*.b64`. O workflow `.github/workflows/release.yml` junta as partes, restaura os fontes e compila os executáveis em um runner Windows.
+## Repositório e publicação
+O código-fonte usado pelo workflow é guardado nas partes `source_bundle.part*.b64`. O workflow restaura o ZIP, compila os binários em um runner Windows x64 e publica a Release a partir do arquivo `VERSION`.
 
-## Publicar uma versão
-
-1. Atualize o número em `VERSION` no arquivo-fonte compactado.
-2. Atualize o pacote-fonte e suas partes base64.
-3. Envie os arquivos para a branch `main`.
-4. Abra **Actions → Build and publish Nexora → Run workflow**.
-5. Aguarde o build e confirme a Release em **Releases**.
-
-O workflow publica estes ativos:
+Arquivos de cada Release:
 - `NexoraDesktop.exe`
 - `NexoraInstaller.exe`
 - `SHA256SUMS.txt`
 
-## Canal de atualização
-
-O aplicativo consulta a Release mais recente em:
-
+## Atualização no aplicativo
+O Nexora consulta:
 `https://api.github.com/repos/carloseduardo124/Nexora-Desktop/releases/latest`
 
-Ele baixa `NexoraDesktop.exe`, compara o SHA-256 com `SHA256SUMS.txt` e só oferece a instalação após a validação. O atualizador fecha o processo principal, troca o executável com cópia de retorno e tenta iniciar a nova versão.
+O botão **Verificar atualizações** procura a versão mais recente. Se houver uma versão superior, o aplicativo baixa o executável, verifica SHA-256 e passa a oferecer **Instalar atualização**. O processo auxiliar aguarda o fechamento do Nexora, substitui o arquivo e tenta iniciar a nova versão; se a troca ou inicialização falhar, tenta restaurar a cópia anterior.
 
-## Versão inicial
+## Migração inicial
+Instalações V0.5.2 e V0.5.4 devem ser migradas para V0.5.5. A V0.5.4 já consegue baixar e instalar esta atualização pela central; versões anteriores precisam usar o instalador uma vez.
 
-A V0.5.4 é a primeira versão preparada para o novo repositório. Instalações anteriores precisam receber a V0.5.4 pelo instalador uma única vez; depois disso, as próximas versões podem ser instaladas pela central **Atualizações**.
-
-As áreas do aplicativo ainda marcadas como "em desenvolvimento" não são consideradas recursos concluídos. Teste a instalação e a atualização em Windows real antes de distribuição ampla.
+## Limitações
+Algumas ferramentas nas páginas Aparência, Ícones, Wallpapers, Otimização e Modo gamer continuam marcadas como em desenvolvimento. A interface foi compilada para Windows x64, mas deve ser validada no computador-alvo antes de distribuição ampla.
