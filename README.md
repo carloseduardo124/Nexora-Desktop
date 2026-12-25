@@ -1,31 +1,28 @@
 # Nexora Desktop
 
-Aplicativo nativo para Windows 10/11 x64, construído em Go e Win32.
+Aplicativo de personalização do Windows 10/11 x64, construído em Go e Win32.
 
-## V0.5.5
-- Redesenho da interface geral: navegação lateral consistente, cabeçalhos por seção, cartões padronizados e melhor hierarquia visual.
-- Ícones de navegação e ações separados dos textos.
-- Central de atualizações sem glifos de sincronização duplicados: ícone estático de download, status legível e botão principal centralizado.
-- Consulta de versão com comparação numérica para não oferecer downgrade.
-- Download do executável com verificação SHA-256 antes de permitir instalação.
-- Substituição com cópia de retorno e tentativa de reinício automático.
+## V0.5.6
+- Navegação redesenhada com ícones vetoriais de largura fixa e rótulos alinhados.
+- Tipografia, espaçamento, cabeçalhos e cartões padronizados em todas as áreas.
+- Itens ainda em desenvolvimento ficam visualmente desativados e não se comportam como botões.
+- Central de atualizações mantém uma ação principal clara, estado de verificação legível e validação SHA-256.
 
-## Repositório e publicação
-O código-fonte usado pelo workflow é guardado nas partes `source_bundle.part*.b64`. O workflow restaura o ZIP, compila os binários em um runner Windows x64 e publica a Release a partir do arquivo `VERSION`.
+## Atualização pelo aplicativo
+A Central de Atualizações consulta a última GitHub Release deste repositório. O cliente baixa o executável, valida o SHA-256 e oferece a instalação somente depois da conferência. Um processo auxiliar espera o fechamento da janela, substitui o executável e mantém uma cópia de retorno até confirmar que a nova versão permanece ativa. Se a validação falhar, tenta restaurar a versão anterior.
 
-Arquivos de cada Release:
+## Limpeza de versões antigas
+Ao iniciar, o Nexora procura somente pastas legadas conhecidas em `%LOCALAPPDATA%` (`NexoraDesktop` e `NexoraDesktopV*`). Só processa pastas que contenham um executável com a identidade interna do Nexora. Remove os executáveis antigos, desinstaladores antigos, cópias `.previous` e temporários de atualização reconhecidos.
+
+Backups JSON válidos são mesclados no backup ativo antes da remoção da cópia antiga. Backups danificados ou inacessíveis são preservados. Arquivos desconhecidos e dados do usuário ficam intactos; instaladores baixados na pasta Downloads ou na Área de Trabalho não são apagados.
+
+## Build e publicação
+O GitHub Actions restaura o pacote-fonte dividido em `source_bundle.part*.b64`, compila os dois executáveis para Windows x64 e publica:
 - `NexoraDesktop.exe`
 - `NexoraInstaller.exe`
 - `SHA256SUMS.txt`
 
-## Atualização no aplicativo
-O Nexora consulta:
-`https://api.github.com/repos/carloseduardo124/Nexora-Desktop/releases/latest`
-
-O botão **Verificar atualizações** procura a versão mais recente. Se houver uma versão superior, o aplicativo baixa o executável, verifica SHA-256 e passa a oferecer **Instalar atualização**. O processo auxiliar aguarda o fechamento do Nexora, substitui o arquivo e tenta iniciar a nova versão; se a troca ou inicialização falhar, tenta restaurar a cópia anterior.
-
-## Migração inicial
-Instalações V0.5.2 e V0.5.4 devem ser migradas para V0.5.5. A V0.5.4 já consegue baixar e instalar esta atualização pela central; versões anteriores precisam usar o instalador uma vez.
+Para cada versão nova, atualizar `VERSION` e o pacote-fonte. O workflow publica automaticamente uma Release correspondente.
 
 ## Limitações
-Algumas ferramentas nas páginas Aparência, Ícones, Wallpapers, Otimização e Modo gamer continuam marcadas como em desenvolvimento. A interface foi compilada para Windows x64, mas deve ser validada no computador-alvo antes de distribuição ampla.
+Algumas ferramentas de pacotes de ícones, modo gamer, wallpaper animado e centralização de ícones continuam em desenvolvimento e são apresentadas como indisponíveis na interface. O build passa em compilação cruzada para Windows x64; o funcionamento final deve ser conferido em uma máquina Windows real.

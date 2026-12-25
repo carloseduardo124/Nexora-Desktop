@@ -28,13 +28,15 @@ jobs:
             Get-Content source_bundle.part3.b64 -Raw
             Get-Content source_bundle.part4.b64 -Raw
             Get-Content source_bundle.part5.b64 -Raw
+            Get-Content source_bundle.part6.b64 -Raw
+            Get-Content source_bundle.part7.b64 -Raw
           )
           $encoded = ($parts -join "").Trim()
           $bytes = [Convert]::FromBase64String($encoded)
           $archive = Join-Path $env:RUNNER_TEMP "nexora-source.zip"
           [IO.File]::WriteAllBytes($archive, $bytes)
           Expand-Archive -LiteralPath $archive -DestinationPath $env:GITHUB_WORKSPACE -Force
-          if (!(Test-Path main.go) -or !(Test-Path update.go) -or !(Test-Path installer/main.go)) {
+          if (!(Test-Path main.go) -or !(Test-Path update.go) -or !(Test-Path cleanup.go) -or !(Test-Path installer/main.go)) {
             throw "Source archive is incomplete."
           }
 
@@ -50,7 +52,7 @@ jobs:
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
           if ($version -notmatch '^v\d+\.\d+\.\d+$') {
-            throw "VERSION must look like v0.5.5"
+            throw "VERSION must look like v0.5.6"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -90,7 +92,8 @@ jobs:
           name: Nexora Desktop ${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
           body: |
-            Build automático do Nexora Desktop para Windows x64.
+            Interface redesenhada, navegação com ícones vetoriais e cartões padronizados.
+            Limpeza conservadora de instalações antigas, preservação/mesclagem de backups e rollback de atualização.
             Consulte SHA256SUMS.txt para verificar a integridade dos executáveis.
           files: |
             dist/NexoraDesktop.exe
