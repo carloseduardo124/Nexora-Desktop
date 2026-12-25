@@ -1,0 +1,96 @@
+name: Build and publish Nexora
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source bundle
+        uses: actions/checkout@v4
+
+      - name: Restore source from split archive
+        shell: pwsh
+        run: |
+          $parts = @(
+            Get-Content source_bundle.part1.b64 -Raw
+            Get-Content source_bundle.part2.b64 -Raw
+            Get-Content source_bundle.part3.b64 -Raw
+            Get-Content source_bundle.part4.b64 -Raw
+            Get-Content source_bundle.part5.b64 -Raw
+          )
+          $encoded = ($parts -join "").Trim()
+          $bytes = [Convert]::FromBase64String($encoded)
+          $archive = Join-Path $env:RUNNER_TEMP "nexora-source.zip"
+          [IO.File]::WriteAllBytes($archive, $bytes)
+          Expand-Archive -LiteralPath $archive -DestinationPath $env:GITHUB_WORKSPACE -Force
+          if (!(Test-Path main.go) -or !(Test-Path update.go) -or !(Test-Path installer/main.go)) {
+            throw "Source archive is incomplete."
+          }
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "VERSION must look like v0.5.4"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build Windows executables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/NexoraDesktop.exe .
+          if ($LASTEXITCODE -ne 0) { throw "NexoraDesktop build failed" }
+
+          Copy-Item dist/NexoraDesktop.exe installer/app.bin -Force
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/NexoraInstaller.exe ./installer
+          if ($LASTEXITCODE -ne 0) { throw "NexoraInstaller build failed" }
+
+          if ((Get-Item dist/NexoraDesktop.exe).Length -lt 100000) {
+            throw "NexoraDesktop.exe is unexpectedly small"
+          }
+
+          $hashes = @(
+            (Get-FileHash dist/NexoraDesktop.exe -Algorithm SHA256).Hash.ToLower() + "  NexoraDesktop.exe"
+            (Get-FileHash dist/NexoraInstaller.exe -Algorithm SHA256).Hash.ToLower() + "  NexoraInstaller.exe"
+          )
+          [IO.File]::WriteAllLines(
+            (Join-Path (Get-Location) "dist/SHA256SUMS.txt"),
+            $hashes,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          name: Nexora Desktop ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            Build automático do Nexora Desktop para Windows x64.
+            Consulte SHA256SUMS.txt para verificar a integridade dos executáveis.
+          files: |
+            dist/NexoraDesktop.exe
+            dist/NexoraInstaller.exe
+            dist/SHA256SUMS.txt
+          overwrite_files: true
+          fail_on_unmatched_files: true
