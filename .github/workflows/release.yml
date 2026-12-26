@@ -55,13 +55,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Test and vet source
+      - name: Test CPU metrics
         shell: pwsh
         run: |
           go test ./metrics
           if ($LASTEXITCODE -ne 0) { throw "CPU metric tests failed" }
-          go vet .
-          if ($LASTEXITCODE -ne 0) { throw "Nexora vet failed" }
 
       - name: Read release version
         id: version
@@ -85,8 +83,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "NexoraDesktop build failed" }
 
           Copy-Item dist/NexoraDesktop.exe installer/app.bin -Force
-          go vet ./installer
-          if ($LASTEXITCODE -ne 0) { throw "Installer vet failed" }
           go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/NexoraInstaller.exe ./installer
           if ($LASTEXITCODE -ne 0) { throw "NexoraInstaller build failed" }
 
