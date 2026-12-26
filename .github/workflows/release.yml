@@ -19,38 +19,41 @@ jobs:
       - name: Checkout source bundle
         uses: actions/checkout@v4
 
-      - name: Restore source from split archive
+      - name: Restore V0.6.0 source archive
         shell: pwsh
         run: |
           $parts = @(
-            Get-Content source_bundle.chunk01.b64 -Raw
-            Get-Content source_bundle.chunk02.b64 -Raw
-            Get-Content source_bundle.chunk03.b64 -Raw
-            Get-Content source_bundle.chunk04.b64 -Raw
-            Get-Content source_bundle.chunk05.b64 -Raw
-            Get-Content source_bundle.chunk06.b64 -Raw
-            Get-Content source_bundle.chunk07.b64 -Raw
-            Get-Content source_bundle.chunk08.b64 -Raw
-            Get-Content source_bundle.chunk09.b64 -Raw
-            Get-Content source_bundle.chunk10.b64 -Raw
-            Get-Content source_bundle.chunk11.b64 -Raw
-            Get-Content source_bundle.chunk12.b64 -Raw
-            Get-Content source_bundle.chunk13.b64 -Raw
-            Get-Content source_bundle.chunk14.b64 -Raw
-            Get-Content source_bundle.chunk15.b64 -Raw
-            Get-Content source_bundle.chunk16a.b64 -Raw
-            Get-Content source_bundle.chunk16b.b64 -Raw
-            Get-Content source_bundle.chunk17.b64 -Raw
+            Get-Content source_bundle.v060.part01.b64 -Raw
+            Get-Content source_bundle.v060.part02.b64 -Raw
+            Get-Content source_bundle.v060.part03.b64 -Raw
+            Get-Content source_bundle.v060.part04.b64 -Raw
+            Get-Content source_bundle.v060.part05.b64 -Raw
+            Get-Content source_bundle.v060.part06.b64 -Raw
+            Get-Content source_bundle.v060.part07.b64 -Raw
+            Get-Content source_bundle.v060.part08.b64 -Raw
+            Get-Content source_bundle.v060.part09.b64 -Raw
+            Get-Content source_bundle.v060.part10.b64 -Raw
+            Get-Content source_bundle.v060.part11.b64 -Raw
+            Get-Content source_bundle.v060.part12.b64 -Raw
+            Get-Content source_bundle.v060.part13.b64 -Raw
+            Get-Content source_bundle.v060.part14.b64 -Raw
+            Get-Content source_bundle.v060.part15.b64 -Raw
+            Get-Content source_bundle.v060.part16.b64 -Raw
+            Get-Content source_bundle.v060.part17.b64 -Raw
+            Get-Content source_bundle.v060.part18.b64 -Raw
           )
           $encoded = ($parts -join "").Trim()
           $bytes = [Convert]::FromBase64String($encoded)
-          $archive = Join-Path $env:RUNNER_TEMP "nexora-source.zip"
+          $archive = Join-Path $env:RUNNER_TEMP "nexora-v060-source.zip"
           [IO.File]::WriteAllBytes($archive, $bytes)
           Expand-Archive -LiteralPath $archive -DestinationPath $env:GITHUB_WORKSPACE -Force
           $required = @(
+            "go.mod",
+            "VERSION",
             "main.go",
             "update.go",
             "cleanup.go",
+            "features.go",
             "metrics/cpu.go",
             "metrics/cpu_test.go",
             "installer/main.go"
@@ -78,8 +81,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
-          if ($version -notmatch '^v\d+\.\d+\.\d+$') {
-            throw "VERSION must look like v0.5.8"
+          if ($version -ne "v0.6.0") {
+            throw "Expected V0.6.0 source, got $version"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -122,10 +125,9 @@ jobs:
           name: Nexora Desktop ${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
           body: |
-            Interface Nexora Studio redesenhada com tema claro e melhor hierarquia visual.
-            Pintura com dupla-bufferização e hover de invalidação localizada para reduzir cintilação.
-            CPU medida em intervalo fixo, independente de eventos de mouse.
-            Instalação com rollback e validação SHA-256.
+            Dashboard Nexora V0.6.0 recriado a partir do conceito visual V1.
+            Inclui cartões circulares de hardware, histórico, status, ações rápidas, ferramentas e perfis de energia.
+            Dados de CPU/RAM/disco vêm do Windows; GPU sem telemetria confiável é marcada como indisponível.
             Consulte SHA256SUMS.txt para conferir a integridade dos executáveis.
           files: |
             dist/NexoraDesktop.exe
