@@ -1,0 +1,70 @@
+func drawHomeMetric(dc uintptr, item hit, index int, accent uintptr, value, detail string, percent int, available bool) {
+	panelCard(dc, item.x, item.y, item.w, item.h)
+	iconBg := rgb(20, 25, 61)
+	box(dc, item.x+14, item.y+10, 44, 44, iconBg, true)
+	drawActionIcon(dc, item, item.x+11, item.y+7, accent)
+	drawCentered(dc, item.label, item.x+66, item.y+13, item.w-78, 38, white, fontStrong)
+	centerX := item.x + item.w/2
+	gaugeY := item.y + 87
+	if available {
+		drawGauge(dc, centerX, gaugeY, 29, percent, accent)
+		drawCentered(dc, fmt.Sprintf("%d%%", percent), centerX-27, gaugeY-10, 54, 21, white, fontStrong)
+	} else {
+		drawGauge(dc, centerX, gaugeY, 29, 0, muted)
+		drawCentered(dc, "N/D", centerX-27, gaugeY-10, 54, 21, muted, fontStrong)
+	}
+	drawCentered(dc, value, item.x+9, item.y+124, item.w-18, 20, white, fontStrong)
+	drawCentered(dc, detail, item.x+9, item.y+145, item.w-18, 17, muted, fontSmall)
+}
+
+func drawHomeButton(dc uintptr, x, y, w, h int32, label, act, icon string, primary bool) {
+	idx := len(hits)
+	fill, stroke, glyph := panel, borderColor, muted
+	if primary {
+		fill, stroke, glyph = purple, violet, rgb(255, 255, 255)
+	}
+	if hover == idx && !primary {
+		fill = cardHover
+		stroke = violet
+	}
+	if hover == idx && primary {
+		fill = violet
+		stroke = violet
+	}
+	box(dc, x, y, w, h, fill, true)
+	outlineRect(dc, x, y, w, h, stroke, 1, true)
+	item := hit{x: x, y: y, w: w, h: h, label: label, act: icon}
+	drawActionIcon(dc, item, x+2, y+(h-50)/2, glyph)
+	drawWrapped(dc, label, x+51, y+5, w-60, h-9, rgb(246, 247, 255))
+	hits = append(hits, hit{x: x, y: y, w: w, h: h, label: label, act: act})
+}
+
+func drawProfileCard(dc uintptr, x, y, w, h int32) {
+	panelCard(dc, x, y, w, h)
+	drawSectionText(dc, "Perfil de Otimização", x+22, y+21, white)
+	selectorX, selectorY := x+22, y+47
+	selectorW := w - 222
+	if selectorW < 250 {
+		selectorW = w - 190
+	}
+	idx := len(hits)
+	fill := panel
+	if hover == idx {
+		fill = cardHover
+	}
+	box(dc, selectorX, selectorY, selectorW, 54, fill, true)
+	outlineRect(dc, selectorX, selectorY, selectorW, 54, borderColor, 1, true)
+	item := hit{x: selectorX + 7, y: selectorY + 2, w: 42, h: 48, label: "Perfil", act: "game"}
+	drawActionIcon(dc, item, selectorX+7, selectorY+2, purple)
+	drawBold(dc, profileNames[profileIndex], selectorX+62, selectorY+7, white)
+	drawWrapped(dc, profileDescription(profileIndex), selectorX+62, selectorY+29, selectorW-104, 19, muted)
+	drawCentered(dc, "⌄", selectorX+selectorW-31, selectorY+12, 20, 26, muted, fontStrong)
+	hits = append(hits, hit{x: selectorX, y: selectorY, w: selectorW, h: 54, label: "Selecionar perfil", act: "profile-next"})
+	applyX := selectorX + selectorW + 12
+	applyW := x + w - 18 - applyX
+	if applyW < 142 {
+		applyW = 142
+		applyX = x + w - 18 - applyW
+	}
+	drawHomeButton(dc, applyX, selectorY+1, applyW, 52, "Aplicar perfil", "apply-profile", "optimize", true)
+}

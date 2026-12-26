@@ -62,6 +62,40 @@ jobs:
             if (!(Test-Path $file)) { throw "Source archive is missing $file" }
           }
 
+      - name: Apply V0.6.1 dashboard layout
+        shell: pwsh
+        run: |
+          $main = [IO.File]::ReadAllText("main.go")
+          $metricStart = $main.IndexOf("func drawHomeMetric(")
+          $metricEnd = $main.IndexOf("func profileDescription(", $metricStart)
+          if ($metricStart -lt 0 -or $metricEnd -le $metricStart) {
+            throw "Could not locate dashboard metric helpers"
+          }
+          $metricPatch = [IO.File]::ReadAllText("patches/dashboard-metric-functions.go.txt")
+          $main = $main.Substring(0, $metricStart) + $metricPatch + "`r`n" + $main.Substring($metricEnd)
+
+          $homeStart = $main.IndexOf("func drawHomePage(")
+          $homeEnd = $main.IndexOf("func drawGenericPage(", $homeStart)
+          if ($homeStart -lt 0 -or $homeEnd -le $homeStart) {
+            throw "Could not locate dashboard home page"
+          }
+          $homePatch = [IO.File]::ReadAllText("patches/dashboard-home.go.txt")
+          $main = $main.Substring(0, $homeStart) + $homePatch + "`r`n" + $main.Substring($homeEnd)
+
+          $oldFlags = "0x0001|0x0004|0x0020)"
+          $newFlags = "0x0001|0x0004|0x0020|0x8000|0x0800)"
+          if (!$main.Contains($oldFlags)) { throw "Text layout flags not found" }
+          $main = $main.Replace($oldFlags, $newFlags)
+          [IO.File]::WriteAllText("main.go", $main, [Text.UTF8Encoding]::new($false))
+
+          $update = [IO.File]::ReadAllText("update.go")
+          if (!$update.Contains('currentVersion = "v0.6.0"')) {
+            throw "Could not locate current application version"
+          }
+          $update = $update.Replace('currentVersion = "v0.6.0"', 'currentVersion = "v0.6.1"')
+          [IO.File]::WriteAllText("update.go", $update, [Text.UTF8Encoding]::new($false))
+          [IO.File]::WriteAllText("VERSION", "v0.6.1", [Text.UTF8Encoding]::new($false))
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -81,8 +115,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content VERSION -Raw).Trim()
-          if ($version -ne "v0.6.0") {
-            throw "Expected V0.6.0 source, got $version"
+          if ($version -ne "v0.6.1") {
+            throw "Expected V0.6.1 source, got $version"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -125,7 +159,7 @@ jobs:
           name: Nexora Desktop ${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
           body: |
-            Dashboard Nexora V0.6.0 recriado a partir do conceito visual V1.
+            Dashboard Nexora V0.6.1 com layout de linhas em largura total e conteúdo sem sobreposição.
             Inclui cartões circulares de hardware, histórico, status, ações rápidas, ferramentas e perfis de energia.
             Dados de CPU/RAM/disco vêm do Windows; GPU sem telemetria confiável é marcada como indisponível.
             Consulte SHA256SUMS.txt para conferir a integridade dos executáveis.

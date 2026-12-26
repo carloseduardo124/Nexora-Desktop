@@ -1,0 +1,154 @@
+func drawHomePage(dc uintptr, x, y, w, h int32) {
+	// The dashboard uses full-width rows. No column is allowed to steal space
+	// from the metric cards; this prevents clipping at common 1280px displays.
+	gap := int32(14)
+	bannerH, metricH, middleH, lowerH, profileH := int32(124), int32(166), int32(216), int32(142), int32(106)
+	if h < 820 {
+		bannerH, metricH, middleH, lowerH, profileH = 112, 148, 190, 128, 98
+	}
+
+	// Welcome banner. Keep the decorative violet trail on the right half so it
+	// never crosses the heading or subtitle.
+	panelCard(dc, x, y, w, bannerH)
+	drawBrandMark(dc, x+27, y+25)
+	points := []point{
+		{x: x + w*62/100, y: y + bannerH - 13},
+		{x: x + w*70/100, y: y + bannerH - 24},
+		{x: x + w*79/100, y: y + 70},
+		{x: x + w*88/100, y: y + 31},
+		{x: x + w*96/100, y: y + 15},
+	}
+	for i := 1; i < len(points); i++ {
+		drawLine(dc, points[i-1].x, points[i-1].y, points[i].x, points[i].y, rgb(70, 28, 171), 12)
+		drawLine(dc, points[i-1].x, points[i-1].y-3, points[i].x, points[i].y-3, purple, 6)
+		drawLine(dc, points[i-1].x, points[i-1].y-5, points[i].x, points[i].y-5, violet, 2)
+	}
+	drawHeroText(dc, "Bem-vindo ao Nexora!", x+88, y+42, white)
+	drawWrapped(dc, "Otimize, personalize e mantenha seu Windows sempre no melhor desempenho.", x+89, y+82, w*52/100, 25, muted)
+	drawPill(dc, x+w-102, y+28, 80, 36, "V0.6.1", rgb(34, 26, 83), purple, rgb(201, 178, 255))
+
+	// Four equal hardware cards, each with a bounded title and two concise lines.
+	metricY := y + bannerH + gap
+	cardGap := int32(12)
+	metricW := (w - cardGap*3) / 4
+	ramUsed := ""
+	if parts := strings.SplitN(ramText, "•", 2); len(parts) == 2 {
+		ramUsed = strings.TrimSpace(parts[1])
+	}
+	ramDetail := "Memória instalada"
+	if ramUsed != "" {
+		ramUsed = strings.TrimSuffix(ramUsed, " GB")
+		ramDetail = strings.ReplaceAll(ramUsed, " / ", " GB de ") + " GB"
+	}
+	storageValue, storageDetail := "Não disponível", "Unidade do sistema"
+	if strings.Contains(diskText, "•") {
+		parts := strings.SplitN(diskText, "•", 2)
+		storageDetail = strings.TrimSpace(parts[1])
+		storageDetail = strings.TrimSuffix(storageDetail, " GB")
+		storageDetail = strings.ReplaceAll(storageDetail, " / ", " GB de ") + " GB"
+		storageValue = fmt.Sprintf("%d%% ocupado", currentDisk)
+	}
+	metrics := []struct {
+		label, value, detail string
+		accent               uintptr
+		percent              int
+		available            bool
+		icon                 string
+	}{
+		{"CPU", fmt.Sprintf("%d%% em uso", currentCPU), cpuModel, blue, currentCPU, true, "cpu"},
+		{"Memória RAM", fmt.Sprintf("%d%% em uso", currentRAM), ramDetail, violet, currentRAM, !strings.Contains(ramText, "Indisponível"), "ram"},
+		{"GPU", "N/D", "Telemetria do driver indisponível", green, 0, false, "gpu"},
+		{"Armazenamento", storageValue, storageDetail, orange, currentDisk, !strings.Contains(diskText, "Não disponível") && !strings.Contains(diskText, "Consultando"), "storage"},
+	}
+	for i, metric := range metrics {
+		cx := x + int32(i)*(metricW+cardGap)
+		item := hit{x: cx, y: metricY, w: metricW, h: metricH, label: metric.label, act: metric.icon}
+		drawHomeMetric(dc, item, i, metric.accent, metric.value, metric.detail, metric.percent, metric.available)
+	}
+
+	// Middle row: chart and status panel share the full available width.
+	middleY := metricY + metricH + gap
+	graphW := w * 55 / 100
+	statusW := w - graphW - gap
+	drawPerformanceChart(dc, x, middleY, graphW, middleH)
+	statusX := x + graphW + gap
+	panelCard(dc, statusX, middleY, statusW, middleH)
+	drawSectionText(dc, "Status do Nexora", statusX+22, middleY+27, white)
+	statusIcon, statusTitle := green, "Tudo certo!"
+	statusDetail := "O monitoramento está ativo e os dados vêm do Windows."
+	if status != "Pronto" && status != "" {
+		lo := strings.ToLower(status)
+		if strings.Contains(lo, "falha") || strings.Contains(lo, "erro") || strings.Contains(lo, "não foi possível") {
+			statusIcon, statusTitle = red, "Atenção"
+		} else {
+			statusIcon, statusTitle = amber, "Atividade recente"
+		}
+		statusDetail = status
+	}
+	iconY := middleY + 88
+	outlineEllipse(dc, statusX+24, iconY-27, 54, 54, statusIcon, 4)
+	drawLine(dc, statusX+38, iconY, statusX+48, iconY+10, statusIcon, 4)
+	drawLine(dc, statusX+48, iconY+10, statusX+66, iconY-13, statusIcon, 4)
+	drawBold(dc, statusTitle, statusX+96, middleY+78, white)
+	drawWrapped(dc, statusDetail, statusX+96, middleY+102, statusW-118, 48, muted)
+	drawHomeButton(dc, statusX+20, middleY+middleH-58, statusW-40, 42, "Otimização rápida", "optimize", "optimize", true)
+
+	// Bottom utility row. Quick actions and useful tools have equal visual weight
+	// and never overlay the metric area above them.
+	lowerY := middleY + middleH + gap
+	quickW := w * 52 / 100
+	toolsX := x + quickW + gap
+	toolsW := w - quickW - gap
+	panelCard(dc, x, lowerY, quickW, lowerH)
+	drawSectionText(dc, "Ações rápidas", x+18, lowerY+24, white)
+	quickGap := int32(10)
+	quickWBtn := (quickW - 42 - quickGap) / 2
+	quickHBtn := int32(40)
+	quickButtons := []struct {
+		label, act, icon string
+		primary          bool
+	}{
+		{"Otimizar agora", "optimize", "optimize", true},
+		{"Limpar temporários", "cleanup", "cleanup", false},
+		{"Modo Gamer", "game", "game", false},
+		{"Atualizações", "update", "update", false},
+	}
+	for i, b := range quickButtons {
+		col, row := int32(i%2), int32(i/2)
+		bx := x + 14 + col*(quickWBtn+quickGap)
+		by := lowerY + 43 + row*(quickHBtn+7)
+		drawHomeButton(dc, bx, by, quickWBtn, quickHBtn, b.label, b.act, b.icon, b.primary)
+	}
+
+	panelCard(dc, toolsX, lowerY, toolsW, lowerH)
+	drawSectionText(dc, "Ferramentas úteis", toolsX+18, lowerY+24, white)
+	toolGap := int32(8)
+	toolW := (toolsW - 42 - toolGap) / 2
+	toolH := int32(40)
+	tools := []struct{ label, act, icon string }{
+		{"Personalizar Windows", "page:2", "windows"},
+		{"Monitor de recursos", "page:3", "taskmgr"},
+		{"Criar backup", "backup", "backup"},
+		{"Restaurar alterações", "restore-snapshot", "restore"},
+	}
+	for i, tool := range tools {
+		col, row := int32(i%2), int32(i/2)
+		bx := toolsX + 14 + col*(toolW+toolGap)
+		by := lowerY + 43 + row*(toolH+7)
+		idx := len(hits)
+		fill, stroke := panel, borderColor
+		if hover == idx {
+			fill, stroke = cardHover, violet
+		}
+		box(dc, bx, by, toolW, toolH, fill, true)
+		outlineRect(dc, bx, by, toolW, toolH, stroke, 1, true)
+		drawActionIcon(dc, hit{label: tool.icon, act: tool.icon}, bx+1, by-5, purple)
+		drawWrapped(dc, tool.label, bx+51, by+8, toolW-57, 25, white)
+		hits = append(hits, hit{x: bx, y: by, w: toolW, h: toolH, label: tool.label, act: tool.act})
+	}
+
+	profileY := lowerY + lowerH + gap
+	if profileY+profileH <= y+h {
+		drawProfileCard(dc, x, profileY, w, profileH)
+	}
+}

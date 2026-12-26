@@ -2,39 +2,31 @@
 
 Aplicativo nativo para Windows 10/11 x64, desenvolvido em Go e Win32.
 
-## V0.6.0 — Nexora Dashboard
+## V0.6.1 — Correção do Dashboard
 
-A tela inicial foi refeita para seguir a composição visual do conceito Nexora V1:
-- Sidebar com marca Nexora e navegação para Início, Otimização, Personalização, Desempenho, Limpeza, Ferramentas, Modo Gamer, Atualizações, Configurações e Sobre.
-- Banner de boas-vindas com assinatura visual violeta e indicador de versão.
-- Quatro cartões circulares para CPU, RAM, GPU e armazenamento.
-- Gráfico de histórico de CPU e RAM.
-- Painel de status do sistema.
-- Coluna de ações rápidas e ferramentas úteis.
-- Seletor do perfil de energia com botão para aplicar.
+A versão corrige o layout exibido na V0.6.0:
+- As quatro métricas de hardware agora ocupam uma única linha, com largura igual e títulos delimitados.
+- O gráfico e o status ficam em uma segunda linha, sem ações invadindo os cartões.
+- Ações rápidas e ferramentas ficam em painéis independentes, lado a lado, cada um com botões em grade 2×2.
+- O perfil de otimização fica em uma faixa própria na parte inferior.
+- O traço decorativo do banner permanece à direita e não atravessa título ou subtítulo.
+- Textos longos são truncados dentro da área dos controles, em vez de atravessar outros painéis.
+- Cartões e controles são calculados a partir da largura disponível, incluindo uma configuração mais compacta em janelas baixas.
 
-## Dados e ações reais
+## Recursos
 
-- CPU coletada por GetSystemTimes em intervalo fixo; mouse e repintura da tela não iniciam nova amostragem.
+- CPU coletada por GetSystemTimes em intervalo fixo; movimento do mouse e repintura não iniciam nova amostragem.
 - RAM obtida com GlobalMemoryStatusEx.
 - Armazenamento da unidade do sistema obtido com GetDiskFreeSpaceExW.
-- GPU fica indisponível quando não há uma fonte de telemetria confiável. O aplicativo não inventa percentuais.
-- Perfis Equilibrado, Alto desempenho e Economia de energia usam powercfg; o plano anterior é salvo para restauração.
-- Modo Gamer abre as configurações nativas do Windows.
-- Backup exporta um snapshot JSON das configurações reconhecidas; a restauração aceita apenas as entradas conhecidas pelo Nexora.
-- Limpeza e otimização rápida removem apenas arquivos regulares antigos diretamente na pasta temporária do usuário, após confirmação. Não percorrem Documentos, Downloads ou diretórios do Windows.
-- Central de Atualizações consulta GitHub Releases, confere SHA-256 e preserva rollback durante a instalação.
+- GPU é exibida como indisponível quando o driver não fornece telemetria confiável.
+- Perfis de energia usam powercfg e guardam o plano anterior para restauração.
+- Modo Gamer abre configurações nativas do Windows.
+- Backups exportam configurações reconhecidas pelo Nexora.
+- Limpeza remove apenas arquivos antigos reconhecidos na pasta temporária do usuário, após confirmação.
+- Atualizador consulta GitHub Releases, verifica SHA-256 e mantém rollback.
 
-## Testes e compilação
+## Pipeline
 
-O workflow do GitHub executa go test ./metrics, go vet do aplicativo e do instalador, compila o aplicativo e o instalador para Windows x64 e publica SHA256SUMS.txt.
+O GitHub Actions remonta a base V0.6.0 e aplica os patches V0.6.1 versionados em patches/. Executa go test ./metrics, go vet . e go vet ./installer, compila o aplicativo e instalador para Windows x64 e publica SHA256SUMS.txt.
 
-O código foi compilado e testado neste ambiente. Como a interface nativa ainda precisa ser executada no Windows para a validação visual final, confira a tela no computador após a atualização e reporte diferenças de layout ou comportamento.
-
-## Recursos em desenvolvimento
-
-A utilização de GPU depende da telemetria do driver. Pacotes de ícones, wallpaper animado e outras ferramentas que ainda não têm implementação completa permanecem identificados como em desenvolvimento.
-
-## Atualizações
-
-A Central de Atualizações consulta a última GitHub Release deste repositório, compara a versão instalada, baixa NexoraDesktop.exe, valida SHA-256 em SHA256SUMS.txt e só então oferece a instalação. O processo auxiliar mantém o executável anterior até confirmar que a nova versão iniciou corretamente.
+A compilação e os testes automatizados passaram. A confirmação visual final do layout ainda precisa ser feita em um Windows real, na resolução usada pelo cliente.
